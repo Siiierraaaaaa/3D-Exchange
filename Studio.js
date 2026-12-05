@@ -4,29 +4,29 @@
 // The sketch area covers SPAN x SPAN millimetres. Inside this file every point
 // is stored in millimetres, with (0, 0) at the bottom-left corner, which is
 // how OpenSCAD thinks about it too.
-
+ 
 const SPAN = 120;     // how many mm the square sketch area covers
 const MIN_STEP = 0.4; // ignore pencil movements smaller than this (mm)
 const MIN_HOLE = 1;   // smallest hole radius that counts (mm)
-
+ 
 export function initStudio({ onCode, setStatus }) {
   const $ = (id) => document.getElementById(id);
   const canvas = $("sketch");
   const ctx = canvas.getContext("2d");
-
+ 
   const toolOutline = $("tool-outline");
   const toolHole = $("tool-hole");
   const thickness = $("thickness");
   const detail = $("detail");
   const pencilOnly = $("pencil-only");
-
+ 
   // What has been drawn so far
   let shape = { outline: null, holes: [] };
   let history = [];            // earlier versions, for Undo
   let tool = "outline";
   let live = null;             // the stroke being drawn right now
   let cssSize = 0;
-
+ 
   // ---------- sizing ----------
   function resize() {
     const dpr = window.devicePixelRatio || 1;
@@ -38,7 +38,7 @@ export function initStudio({ onCode, setStatus }) {
     draw();
   }
   new ResizeObserver(resize).observe(canvas);
-
+ 
   // ---------- coordinate conversion ----------
   function eventToMm(e) {
     const rect = canvas.getBoundingClientRect();
@@ -48,12 +48,12 @@ export function initStudio({ onCode, setStatus }) {
   }
   const px = (mm) => (mm / SPAN) * cssSize;
   const py = (mm) => cssSize - (mm / SPAN) * cssSize;
-
+ 
   // ---------- drawing ----------
   function color(name) {
     return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   }
-
+ 
   function drawGrid() {
     ctx.lineWidth = 1;
     for (let mm = 0; mm <= SPAN; mm += 10) {
@@ -68,21 +68,21 @@ export function initStudio({ onCode, setStatus }) {
     }
     ctx.globalAlpha = 1;
   }
-
+ 
   function tracePath(points) {
     ctx.beginPath();
     points.forEach((p, i) => (i === 0 ? ctx.moveTo(px(p.x), py(p.y)) : ctx.lineTo(px(p.x), py(p.y))));
   }
-
+ 
   function draw() {
     if (!cssSize) return;
     ctx.clearRect(0, 0, cssSize, cssSize);
     drawGrid();
-
+ 
     const accent = color("--accent");
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
-
+ 
     if (shape.outline) {
       tracePath(shape.outline);
       ctx.closePath();
@@ -94,7 +94,7 @@ export function initStudio({ onCode, setStatus }) {
       ctx.strokeStyle = accent;
       ctx.stroke();
     }
-
+ 
     shape.holes.forEach((h) => {
       ctx.beginPath();
       ctx.arc(px(h.x), py(h.y), px(h.r), 0, Math.PI * 2);
@@ -104,7 +104,7 @@ export function initStudio({ onCode, setStatus }) {
       ctx.strokeStyle = color("--ink");
       ctx.stroke();
     });
-
+ 
     if (live && live.kind === "outline" && live.points.length > 1) {
       tracePath(live.points);
       ctx.lineWidth = 2.5;
@@ -121,7 +121,7 @@ export function initStudio({ onCode, setStatus }) {
       ctx.setLineDash([]);
     }
   }
-
+ 
   // ---------- simplifying a freehand line ----------
   // Ramer-Douglas-Peucker: drops points that sit within `eps` mm of a straight
   // line between their neighbours, which turns a wobbly stroke into clean edges.
@@ -145,7 +145,7 @@ export function initStudio({ onCode, setStatus }) {
     }
     return points.filter((_, i) => keep[i]);
   }
-
+ 
   function distanceToSegment(p, a, b) {
     const dx = b.x - a.x;
     const dy = b.y - a.y;
@@ -154,13 +154,13 @@ export function initStudio({ onCode, setStatus }) {
     t = Math.max(0, Math.min(1, t));
     return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
   }
-
+ 
   // ---------- pencil / touch / mouse input ----------
   function remember() {
     history.push(JSON.stringify(shape));
     if (history.length > 50) history.shift();
   }
-
+ 
   canvas.addEventListener("pointerdown", (e) => {
     if (pencilOnly.checked && e.pointerType !== "pen") return;
     canvas.setPointerCapture(e.pointerId);
@@ -170,7 +170,7 @@ export function initStudio({ onCode, setStatus }) {
       : { kind: "hole", x: p.x, y: p.y, r: 0, pointerId: e.pointerId };
     draw();
   });
-
+ 
   canvas.addEventListener("pointermove", (e) => {
     if (!live || e.pointerId !== live.pointerId) return;
     // Pencil reports many tiny moves between frames; use all of them.
@@ -186,12 +186,12 @@ export function initStudio({ onCode, setStatus }) {
     }
     draw();
   });
-
+ 
   function finishStroke(e) {
     if (!live || e.pointerId !== live.pointerId) return;
     const finished = live;
     live = null;
-
+ 
     if (finished.kind === "outline" && finished.points.length >= 3) {
       remember();
       shape.outline = simplify(finished.points, Number(detail.value));
@@ -204,7 +204,7 @@ export function initStudio({ onCode, setStatus }) {
   }
   canvas.addEventListener("pointerup", finishStroke);
   canvas.addEventListener("pointercancel", finishStroke);
-
+ 
   // ---------- buttons and sliders ----------
   function setTool(name) {
     tool = name;
@@ -213,35 +213,35 @@ export function initStudio({ onCode, setStatus }) {
   }
   toolOutline.addEventListener("click", () => setTool("outline"));
   toolHole.addEventListener("click", () => setTool("hole"));
-
+ 
   $("undo").addEventListener("click", () => {
     if (!history.length) return;
     shape = JSON.parse(history.pop());
     draw();
   });
-
+ 
   $("clear").addEventListener("click", () => {
     if (!shape.outline && !shape.holes.length) return;
     remember();
     shape = { outline: null, holes: [] };
     draw();
   });
-
+ 
   thickness.addEventListener("input", () => { $("thickness-out").textContent = thickness.value; });
   detail.addEventListener("input", () => { $("detail-out").textContent = detail.value; });
-
+ 
   // ---------- sketch -> OpenSCAD ----------
   const n = (value) => Number(value.toFixed(1));
-
+ 
   function buildCode() {
     const points = shape.outline.map((p) => `[${n(p.x)}, ${n(p.y)}]`).join(",\n      ");
     const holes = shape.holes
       .map((h) => `    translate([${n(h.x)}, ${n(h.y)}]) circle(r = ${n(h.r)}, $fn = 48);`)
       .join("\n");
-
+ 
     return `// Made in the Design studio (1 unit = 1 mm)
 thickness = ${thickness.value};   // change this number to make it thicker or thinner
-
+ 
 linear_extrude(height = thickness)
   difference() {
     polygon(points = [
@@ -251,7 +251,7 @@ ${holes}
   }
 `;
   }
-
+ 
   $("make3d").addEventListener("click", () => {
     if (!shape.outline) {
       setStatus("Draw an outline first.", true);
@@ -260,3 +260,4 @@ ${holes}
     onCode(buildCode());
   });
 }
+ 
