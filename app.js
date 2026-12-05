@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { STLLoader } from "three/addons/loaders/STLLoader.js";
+import { initStudio } from "./studio.js";
 
 // ---------------------------------------------------------------
 // SETTINGS YOU MAY NEED TO CHANGE
@@ -8,7 +9,7 @@ import { STLLoader } from "three/addons/loaders/STLLoader.js";
 // Where the OpenSCAD engine (WebAssembly) is loaded from.
 // If the status line says the engine failed to load, this path is
 // the first thing to check.
-const OPENSCAD_URL = "https://cdn.jsdelivr.net/npm/openscad-wasm@0.0.4/dist/openscad.js";
+const OPENSCAD_URL = "https://cdn.jsdelivr.net/npm/openscad-wasm@0.0.4/openscad.js";
 
 // ---------------------------------------------------------------
 // STARTER CODE: the cord hider from earlier
@@ -112,18 +113,20 @@ viewerEl.appendChild(renderer.domElement);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
+controls.minDistance = 5;
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x445555, 1.1));
+scene.add(new THREE.HemisphereLight(0xffffff, 0xdb9c85, 1.1));
 const sun = new THREE.DirectionalLight(0xffffff, 1.4);
 sun.position.set(80, -120, 200);
 scene.add(sun);
 
-const grid = new THREE.GridHelper(400, 40, 0x7a8a86, 0xb5c0bc);
+const grid = new THREE.GridHelper(400, 40, 0xdb9c85, 0xf0cfd4);
 grid.rotation.x = Math.PI / 2; // lay the grid flat in OpenSCAD's X/Y plane
 scene.add(grid);
 
 let currentMesh = null;
 let lastStl = null;
+let fitInfo = null;
 
 function resize() {
   const w = viewerEl.clientWidth;
@@ -150,7 +153,7 @@ function showStl(bytes) {
     scene.remove(currentMesh);
     currentMesh.geometry.dispose();
   }
-  const material = new THREE.MeshStandardMaterial({ color: 0x2aa198, roughness: 0.55, metalness: 0.05 });
+  const material = new THREE.MeshStandardMaterial({ color: 0xe56d84, roughness: 0.5, metalness: 0.05 });
   currentMesh = new THREE.Mesh(geometry, material);
   scene.add(currentMesh);
 
@@ -163,11 +166,29 @@ function showStl(bytes) {
 
   sizeEl.textContent = `Size: ${size.x.toFixed(1)} × ${size.y.toFixed(1)} × ${size.z.toFixed(1)} mm (width × length × height)`;
 
-  const reach = Math.max(size.x, size.y, size.z) * 1.8 + 20;
+  fitInfo = { center, reach: Math.max(size.x, size.y, size.z) * 1.8 + 20 };
+  fitView();
+}
+
+// Put the camera back so the whole model is in view
+function fitView() {
+  if (!fitInfo) return;
+  const { center, reach } = fitInfo;
   controls.target.copy(center);
   camera.position.set(center.x + reach * 0.6, center.y - reach, center.z + reach * 0.7);
   controls.update();
 }
+
+// Move the camera closer to (factor < 1) or farther from (factor > 1) the model
+function zoom(factor) {
+  const offset = camera.position.clone().sub(controls.target).multiplyScalar(factor);
+  camera.position.copy(controls.target).add(offset);
+  controls.update();
+}
+
+$("zoom-in").addEventListener("click", () => zoom(0.75));
+$("zoom-out").addEventListener("click", () => zoom(1.33));
+$("zoom-fit").addEventListener("click", fitView);
 
 // ---------------------------------------------------------------
 // OpenSCAD engine
@@ -178,7 +199,7 @@ async function loadEngine() {
   try {
     const module = await import(OPENSCAD_URL);
     OpenSCAD = module.default;
-    setStatus("Ready.");
+    setStatus("Ready. Press Render.");
   } catch (err) {
     setStatus("The OpenSCAD engine failed to load. See Engine messages below.", true);
     log("Could not load: " + OPENSCAD_URL);
@@ -268,5 +289,24 @@ generateBtn.addEventListener("click", async () => {
 
 renderBtn.addEventListener("click", renderCode);
 exportBtn.addEventListener("click", exportStl);
+
+// Tabs: Code / Design studio
+const tabButtons = document.querySelectorAll("[data-tab]");
+function showTab(name) {
+  tabButtons.forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
+  $("tab-code").hidden = name !== "code";
+  $("tab-studio").hidden = name !== "studio";
+}
+tabButtons.forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
+
+// Design studio: a finished sketch becomes code, then renders straight away
+initStudio({
+  setStatus,
+  onCode: (code) => {
+    codeEl.value = code;
+    saveCode(code);
+    renderCode();
+  },
+});
 
 loadEngine();
