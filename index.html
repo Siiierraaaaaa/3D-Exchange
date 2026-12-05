@@ -6,6 +6,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="STL Maker">
   <title>STL Maker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <script type="importmap">
     {
@@ -19,23 +22,56 @@
 <body>
   <header>
     <h1>STL Maker</h1>
-    <p id="status">Loading engine…</p>
+    <p id="status">Loading engine (about 14 MB, first visit only)…</p>
   </header>
 
   <main>
     <section class="panel" id="left">
-      <label for="prompt">Describe a part</label>
-      <div class="row">
-        <input id="prompt" type="text" placeholder="e.g. a cord cover for a wall-mounted TV">
-        <button id="generate">Generate</button>
+      <div class="tabs" role="tablist">
+        <button role="tab" data-tab="code" aria-selected="true">Code</button>
+        <button role="tab" data-tab="studio" aria-selected="false">Design studio</button>
       </div>
 
-      <label for="code">OpenSCAD code</label>
-      <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+      <div id="tab-code" class="tabpane">
+        <label for="prompt">Describe a part</label>
+        <div class="row">
+          <input id="prompt" type="text" placeholder="e.g. a cord cover for a wall-mounted TV">
+          <button id="generate">Generate</button>
+        </div>
 
-      <div class="row">
-        <button id="render" class="primary">Render</button>
-        <button id="export" disabled>Export STL</button>
+        <label for="code">OpenSCAD code</label>
+        <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+
+        <div class="row">
+          <button id="render" class="primary">Render</button>
+        </div>
+      </div>
+
+      <div id="tab-studio" class="tabpane" hidden>
+        <p class="hint">Draw an outline with your Pencil, then pick a thickness and tap Make 3D. Don't cross your own line. The grid squares are 10 mm.</p>
+
+        <div class="row wrap">
+          <button id="tool-outline" class="tool" aria-pressed="true">Outline</button>
+          <button id="tool-hole" class="tool" aria-pressed="false">Hole</button>
+          <button id="undo">Undo</button>
+          <button id="clear">Clear</button>
+        </div>
+
+        <canvas id="sketch" aria-label="Sketch area"></canvas>
+
+        <div class="slider">
+          <label for="thickness">Thickness: <output id="thickness-out">5</output> mm</label>
+          <input id="thickness" type="range" min="1" max="40" step="0.5" value="5">
+        </div>
+        <div class="slider">
+          <label for="detail">Edge smoothing: <output id="detail-out">1.5</output> mm</label>
+          <input id="detail" type="range" min="0.3" max="6" step="0.1" value="1.5">
+        </div>
+        <label class="check"><input id="pencil-only" type="checkbox"> Pencil only (ignore finger touches)</label>
+
+        <div class="row">
+          <button id="make3d" class="primary">Make 3D</button>
+        </div>
       </div>
 
       <details>
@@ -45,8 +81,17 @@
     </section>
 
     <section class="panel" id="right">
-      <div id="viewer"></div>
-      <p id="size">Nothing rendered yet.</p>
+      <div id="viewer">
+        <div class="zoom">
+          <button id="zoom-in" aria-label="Zoom in">+</button>
+          <button id="zoom-out" aria-label="Zoom out">−</button>
+          <button id="zoom-fit" aria-label="Fit model to view">Fit</button>
+        </div>
+      </div>
+      <div class="row footer">
+        <p id="size">Nothing rendered yet.</p>
+        <button id="export" disabled>Export STL</button>
+      </div>
     </section>
   </main>
 
