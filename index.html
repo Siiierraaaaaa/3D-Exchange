@@ -95,6 +95,23 @@
     </section>
   </main>
 
+  <script>
+    // Safety net: if the app files don't load, say so on screen instead of doing nothing.
+    (function () {
+      var status = document.getElementById("status");
+      function show(msg) { status.textContent = msg; status.className = "error"; }
+      var mod = document.querySelector('script[type="module"]');
+      mod.addEventListener("error", function () {
+        show("The app files didn't load. Make sure app.js and studio.js are both in the repo.");
+      });
+      window.addEventListener("error", function (e) {
+        show("Something broke: " + (e.message || "unknown error"));
+      });
+      window.addEventListener("unhandledrejection", function (e) {
+        show("Something broke: " + ((e.reason && e.reason.message) || e.reason || "unknown error"));
+      });
+    })();
+  </script>
   <script type="module" src="app.js"></script>
 </body>
 </html>
