@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="STL Maker">
+  <title>STL Maker</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header>
+    <h1>STL Maker</h1>
+    <p id="status">Loading engine…</p>
+  </header>
+
+  <main>
+    <section class="panel" id="left">
+      <label for="prompt">Describe a part</label>
+      <div class="row">
+        <input id="prompt" type="text" placeholder="e.g. a cord cover for a wall-mounted TV">
+        <button id="generate">Generate</button>
+      </div>
+
+      <label for="code">OpenSCAD code</label>
+      <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+
+      <div class="row">
+        <button id="render" class="primary">Render</button>
+        <button id="export" disabled>Export STL</button>
+      </div>
+
+      <details>
+        <summary>Engine messages</summary>
+        <pre id="log"></pre>
+      </details>
+    </section>
+
+    <section class="panel" id="right">
+      <div id="viewer"></div>
+      <p id="size">Nothing rendered yet.</p>
+    </section>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
